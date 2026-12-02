@@ -1,6 +1,6 @@
 {
     "name": "sparklemuffin",
-    "version": "0.6.0",
+    "version": "0.8.0",
     "main": "index.js",
     "scripts": {},
     "keywords": [],
@@ -9,12 +9,12 @@
     "description": "",
     "devDependencies": {
         "@fortawesome/fontawesome-free": "^7.3.1",
-        "alpinejs": "^3.17.5",
+        "alpinejs": "^3.17.6",
         "awesomplete": "^1.1.7",
-        "bootstrap": "^5.3.8",
+        "bootstrap": "^5.3.9",
         "easymde": "^2.21.0",
         "firacode": "^6.2.0",
         "htmx.org": "^2.0.11",
-        "sass-embedded": "^1.107.0"
+        "sass-embedded": "^1.108.2"
     }
 }

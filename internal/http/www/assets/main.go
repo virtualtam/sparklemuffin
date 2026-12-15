@@ -19,9 +19,9 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/alecthomas/chroma/v2"
-	"github.com/alecthomas/chroma/v2/formatters/html"
-	"github.com/alecthomas/chroma/v2/styles"
+	"github.com/alecthomas/chroma/v3"
+	"github.com/alecthomas/chroma/v3/formatters/html"
+	"github.com/alecthomas/chroma/v3/styles"
 	"github.com/bep/godartsass/v2"
 	"github.com/evanw/esbuild/pkg/api"
 )
@@ -92,7 +92,7 @@ func generateChromaCss() {
 }
 
 // nordLightEntries mirrors chroma's own bundled "nord" style
-// (github.com/alecthomas/chroma/v2/styles/nord.xml), with the background and
+// (github.com/alecthomas/chroma/v3/styles/nord.xml), with the background and
 // base text swapped for light-mode contrast and every accent colour shaded
 // to clear a 4.5:1 contrast ratio against the light body background.
 var nordLightEntries = chroma.StyleEntries{

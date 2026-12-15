@@ -8,20 +8,21 @@ import (
 	"html/template"
 	"strings"
 
-	"github.com/alecthomas/chroma/v2/formatters/html"
+	chromahtml "github.com/alecthomas/chroma/v3/formatters/html"
 	"github.com/rs/zerolog/log"
-	"github.com/yuin/goldmark"
-	highlighting "github.com/yuin/goldmark-highlighting/v2"
-	"github.com/yuin/goldmark/extension"
+	highlighting "github.com/yuin/goldmark-highlighting/v3"
+	"github.com/yuin/goldmark/v2/extension"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/renderer/html"
 )
 
 var (
 	// Initialize the Markdown renderer.
-	markdown = goldmark.New(
-		goldmark.WithExtensions(
+	markdownParser = parser.New(
+		parser.WithExtensions(
 			// https://github.com/yuin/goldmark#linkify-extension
-			extension.NewLinkify(
-				extension.WithLinkifyAllowedProtocols(
+			extension.NewLinkifyParser(
+				extension.WithAllowedProtocols(
 					[][]byte{
 						[]byte("http:"),
 						[]byte("https:"),
@@ -29,13 +30,19 @@ var (
 				),
 			),
 
+			highlighting.NewParser(),
+		),
+	)
+
+	markdownRenderer = html.New(
+		html.WithExtensions(
 			// Renders only CSS classes, no inline style: colours are defined
 			// entirely by the esbuild assets pipeline (internal/http/www/assets),
 			// which keeps this renderer CSP-compliant and theme-agnostic.
-			highlighting.NewHighlighting(
-				highlighting.WithFormatOptions(
-					html.WithLineNumbers(true),
-					html.WithClasses(true),
+			highlighting.NewHTMLRenderer(
+				highlighting.WithFormatterOptions(
+					chromahtml.WithLineNumbers(true),
+					chromahtml.WithClasses(true),
 				),
 			),
 		),
@@ -44,8 +51,11 @@ var (
 
 // MarkdownToHTML renders a Markdown string as HTML.
 func MarkdownToHTML(str string) (string, error) {
+	source := []byte(str)
+	doc := markdownParser.Parse(source)
+
 	var buf strings.Builder
-	if err := markdown.Convert([]byte(str), &buf); err != nil {
+	if err := markdownRenderer.Render(&buf, source, doc); err != nil {
 		return "", fmt.Errorf("failed to render Markdown as HTML: %w", err)
 	}
 
@@ -55,12 +65,12 @@ func MarkdownToHTML(str string) (string, error) {
 // MarkdownToHTMLFunc returns a function suitable for usage with html/template.
 func MarkdownToHTMLFunc() func(str string) template.HTML {
 	return func(str string) template.HTML {
-		var buf strings.Builder
-		if err := markdown.Convert([]byte(str), &buf); err != nil {
+		rendered, err := MarkdownToHTML(str)
+		if err != nil {
 			log.Error().Err(err).Msg("failed to render Markdown as HTML")
 			return ""
 		}
 
-		return template.HTML(buf.String())
+		return template.HTML(rendered)
 	}
 }

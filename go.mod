@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/DavidBelicza/TextRank/v2 v2.2.0
-	github.com/alecthomas/chroma/v2 v2.27.0
+	github.com/alecthomas/chroma/v3 v3.1.1
 	github.com/anyascii/go v0.3.3
 	github.com/cespare/xxhash/v2 v2.3.0
 	github.com/coder/quartz v0.3.1
@@ -34,8 +34,8 @@ require (
 	github.com/virtualtam/netscape-go/v2 v2.4.0
 	github.com/virtualtam/opml-go v1.2.0
 	github.com/virtualtam/venom v1.1.0
-	github.com/yuin/goldmark v1.8.7
-	github.com/yuin/goldmark-highlighting/v2 v2.0.0-20230729083705-37449abec8cc
+	github.com/yuin/goldmark-highlighting/v3 v3.1.2
+	github.com/yuin/goldmark/v2 v2.2.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/exp v0.0.0-20261201173642-769317750722
 	golang.org/x/net v0.63.0

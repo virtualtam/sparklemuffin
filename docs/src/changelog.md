@@ -17,6 +17,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Fix a segfault happening when interrupting live development servers
 
 ### Changed
+#### WWW
+- Bump the Markdown rendering and syntax highlighting libraries
+
 #### Packaging and automation
 - Bump direct and transitive dependencies
 

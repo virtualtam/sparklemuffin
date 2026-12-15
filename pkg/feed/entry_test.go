@@ -4,6 +4,7 @@
 package feed
 
 import (
+	"encoding/xml"
 	"errors"
 	"testing"
 	"time"
@@ -403,6 +404,243 @@ func TestNewEntryFromItem(t *testing.T) {
 
 			if entry.URL != tt.wantURL {
 				t.Errorf("want %q, got %q", tt.wantURL, entry.URL)
+			}
+		})
+	}
+}
+
+func TestNewEntryFromFetchedItem(t *testing.T) {
+	const feedURL = "https://example.org/feed.xml"
+	now := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
+
+	cases := []struct {
+		name                string
+		content             string
+		wantFeedTitle       string
+		wantFeedDescription string
+		wantURL             string
+		wantTitle           string
+		wantDescription     string
+		wantContent         string
+		wantPublishedAt     time.Time
+		wantUpdatedAt       time.Time
+		wantErr             error
+	}{
+		// Nominal cases
+		{
+			name: "RSS item with content:encoded and an RFC 822 date with a named zone",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>RSS Feed</title>
+    <description>RSS feed description</description>
+    <item>
+      <title>RSS Item</title>
+      <link>https://example.org/rss-item</link>
+      <description>&lt;p&gt;Short description&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Full content</p>]]></content:encoded>
+      <pubDate>Mon, 02 Jan 2006 15:04:05 EST</pubDate>
+    </item>
+  </channel>
+</rss>`,
+			wantFeedTitle:       "RSS Feed",
+			wantFeedDescription: "RSS feed description",
+			wantURL:             "https://example.org/rss-item",
+			wantTitle:           "RSS Item",
+			wantDescription:     "Short description",
+			wantContent:         "Full content",
+			wantPublishedAt:     time.Date(2006, time.January, 2, 20, 4, 5, 0, time.UTC),
+			wantUpdatedAt:       time.Date(2006, time.January, 2, 20, 4, 5, 0, time.UTC),
+		},
+		{
+			name: "Atom entry with summary only and RFC 3339 dates",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Feed</title>
+  <subtitle>Atom feed subtitle</subtitle>
+  <entry>
+    <title>Atom Entry</title>
+    <id>urn:uuid:00000000-0000-0000-0000-000000000001</id>
+    <link href="https://example.org/atom-entry"/>
+    <summary>Entry summary</summary>
+    <published>2025-01-02T03:04:05+02:00</published>
+    <updated>2025-01-03T03:04:05+02:00</updated>
+  </entry>
+</feed>`,
+			wantFeedTitle:       "Atom Feed",
+			wantFeedDescription: "Atom feed subtitle",
+			wantURL:             "https://example.org/atom-entry",
+			wantTitle:           "Atom Entry",
+			wantDescription:     "Entry summary",
+			wantPublishedAt:     time.Date(2025, time.January, 2, 1, 4, 5, 0, time.UTC),
+			wantUpdatedAt:       time.Date(2025, time.January, 3, 1, 4, 5, 0, time.UTC),
+		},
+
+		// Edge cases
+		{
+			name: "Atom entry with several links",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Feed</title>
+  <entry>
+    <title>Atom Entry</title>
+    <id>urn:uuid:00000000-0000-0000-0000-000000000002</id>
+    <link rel="related" href="https://example.org/related"/>
+    <link rel="alternate" href="https://example.org/alternate"/>
+    <link rel="self" href="https://example.org/self"/>
+    <updated>2025-01-03T03:04:05Z</updated>
+  </entry>
+</feed>`,
+			wantFeedTitle:   "Atom Feed",
+			wantURL:         "https://example.org/alternate",
+			wantTitle:       "Atom Entry",
+			wantPublishedAt: time.Date(2025, time.January, 3, 3, 4, 5, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2025, time.January, 3, 3, 4, 5, 0, time.UTC),
+		},
+		{
+			name: "Atom entry with a relative link and xml:base",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://example.org/blog/">
+  <title>Atom Feed</title>
+  <entry>
+    <title>Atom Entry</title>
+    <id>urn:uuid:00000000-0000-0000-0000-000000000003</id>
+    <link href="posts/1"/>
+    <updated>2025-01-03T03:04:05Z</updated>
+  </entry>
+</feed>`,
+			wantFeedTitle:   "Atom Feed",
+			wantURL:         "https://example.org/blog/posts/1",
+			wantTitle:       "Atom Entry",
+			wantPublishedAt: time.Date(2025, time.January, 3, 3, 4, 5, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2025, time.January, 3, 3, 4, 5, 0, time.UTC),
+		},
+		{
+			name: "RSS feed encoded in ISO-8859-1",
+			content: "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>\n" +
+				"<rss version=\"2.0\"><channel><title>Caf\xe9</title>" +
+				"<item><title>Cr\xe8me br\xfbl\xe9e</title><link>https://example.org/creme</link></item>" +
+				"</channel></rss>",
+			wantFeedTitle:   "Café",
+			wantURL:         "https://example.org/creme",
+			wantTitle:       "Crème brûlée",
+			wantPublishedAt: now,
+			wantUpdatedAt:   now,
+		},
+		{
+			name: "RSS date in the IST zone",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>RSS Feed</title>
+<item><title>RSS Item</title><link>https://example.org/ist</link><pubDate>Mon, 02 Jan 2006 15:04:05 IST</pubDate></item>
+</channel></rss>`,
+			wantFeedTitle:   "RSS Feed",
+			wantURL:         "https://example.org/ist",
+			wantTitle:       "RSS Item",
+			wantPublishedAt: time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
+		},
+		{
+			name: "RSS date in the MET zone",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>RSS Feed</title>
+<item><title>RSS Item</title><link>https://example.org/met</link><pubDate>Mon, 02 Jan 2006 15:04:05 MET</pubDate></item>
+</channel></rss>`,
+			wantFeedTitle:   "RSS Feed",
+			wantURL:         "https://example.org/met",
+			wantTitle:       "RSS Item",
+			wantPublishedAt: time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
+		},
+		{
+			name: "RSS date without seconds",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>RSS Feed</title>
+<item><title>RSS Item</title><link>https://example.org/no-seconds</link><pubDate>Mon, 02 Jan 2006 15:04 +0100</pubDate></item>
+</channel></rss>`,
+			wantFeedTitle:   "RSS Feed",
+			wantURL:         "https://example.org/no-seconds",
+			wantTitle:       "RSS Item",
+			wantPublishedAt: time.Date(2006, time.January, 2, 14, 4, 0, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2006, time.January, 2, 14, 4, 0, 0, time.UTC),
+		},
+
+		// Error cases
+		{
+			name: "RSS description with an illegal character reference",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>RSS Feed</title>
+<item><title>RSS Item</title><link>https://example.org/illegal</link><description>Hello&#x08;World</description></item>
+</channel></rss>`,
+			wantErr: &xml.SyntaxError{Msg: "illegal character code U+0008", Line: 3},
+		},
+		{
+			name: "RSS item with an unparseable date",
+			content: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>RSS Feed</title>
+<item><title>RSS Item</title><link>https://example.org/bad-date</link><pubDate>not a date</pubDate></item>
+</channel></rss>`,
+			wantFeedTitle:   "RSS Feed",
+			wantURL:         "https://example.org/bad-date",
+			wantTitle:       "RSS Item",
+			wantPublishedAt: now,
+			wantUpdatedAt:   now,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			parsedFeed, err := gofeed.NewParser().ParseString(tc.content)
+
+			if tc.wantErr != nil {
+				if err == nil {
+					t.Fatalf("want error %q, got nil", tc.wantErr)
+				}
+				if err.Error() != tc.wantErr.Error() {
+					t.Errorf("want error %q, got %q", tc.wantErr, err)
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("want no error, got %q", err)
+			}
+
+			if parsedFeed.Title != tc.wantFeedTitle {
+				t.Errorf("want feed title %q, got %q", tc.wantFeedTitle, parsedFeed.Title)
+			}
+
+			if parsedFeed.Description != tc.wantFeedDescription {
+				t.Errorf("want feed description %q, got %q", tc.wantFeedDescription, parsedFeed.Description)
+			}
+
+			if len(parsedFeed.Items) != 1 {
+				t.Fatalf("want 1 item, got %d", len(parsedFeed.Items))
+			}
+
+			entry := NewEntryFromItem("feed-uuid", feedURL, now, parsedFeed.Items[0])
+
+			if entry.URL != tc.wantURL {
+				t.Errorf("want URL %q, got %q", tc.wantURL, entry.URL)
+			}
+
+			if entry.Title != tc.wantTitle {
+				t.Errorf("want title %q, got %q", tc.wantTitle, entry.Title)
+			}
+
+			if entry.description != tc.wantDescription {
+				t.Errorf("want description %q, got %q", tc.wantDescription, entry.description)
+			}
+
+			if entry.content != tc.wantContent {
+				t.Errorf("want content %q, got %q", tc.wantContent, entry.content)
+			}
+
+			if !entry.PublishedAt.Equal(tc.wantPublishedAt) {
+				t.Errorf("want PublishedAt %s, got %s", tc.wantPublishedAt, entry.PublishedAt)
+			}
+
+			if !entry.UpdatedAt.Equal(tc.wantUpdatedAt) {
+				t.Errorf("want UpdatedAt %s, got %s", tc.wantUpdatedAt, entry.UpdatedAt)
 			}
 		})
 	}

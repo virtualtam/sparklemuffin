@@ -17,6 +17,9 @@ project adheres to [Semantic Versioning](https://semver.org/).
 - Fix a segfault happening when interrupting live development servers
 
 ### Changed
+#### Feed
+- Extend test coverage for entries and metadata parsed by `gofeed`
+
 #### WWW
 - Bump the Markdown rendering and syntax highlighting libraries
 

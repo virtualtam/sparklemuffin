@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 	"github.com/segmentio/ksuid"
 
 	"github.com/virtualtam/sparklemuffin/internal/test/assert"
@@ -50,13 +50,15 @@ func NewEntryFromItem(feedUUID, feedURL string, now time.Time, item *gofeed.Item
 	uid := ksuid.New().String()
 
 	publishedAt := now
-	if item.PublishedParsed != nil {
-		publishedAt = *item.PublishedParsed
+	if !item.Published.IsZero() {
+		publishedAt = item.Published
+	} else if !item.Updated.IsZero() {
+		publishedAt = item.Updated
 	}
 
 	updatedAt := publishedAt
-	if item.UpdatedParsed != nil {
-		updatedAt = *item.UpdatedParsed
+	if !item.Updated.IsZero() {
+		updatedAt = item.Updated
 	}
 
 	entry := Entry{

@@ -6,7 +6,7 @@ package fetching
 import (
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 )
 
 // FeedStatus represents the status of a remote feed after fetching.

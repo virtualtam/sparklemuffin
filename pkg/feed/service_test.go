@@ -14,7 +14,7 @@ import (
 
 	"github.com/cespare/xxhash/v2"
 	"github.com/jaswdr/faker/v2"
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 	"github.com/segmentio/ksuid"
 
 	"github.com/virtualtam/sparklemuffin/internal/http/httpsafe"
@@ -607,14 +607,14 @@ func TestServiceCreateEntries(t *testing.T) {
 
 	cases := []struct {
 		tname     string
-		feedItems []*gofeed.Item
+		feedItems []gofeed.Item
 		want      []Entry
 		wantErr   error
 	}{
 		// nominal cases
 		{
 			tname: "entry with long description - expecting a Summary and TextRankTerms",
-			feedItems: []*gofeed.Item{
+			feedItems: []gofeed.Item{
 				{
 					// The description for this entry is a plain-text extract from the Wikipedia article
 					// https://en.wikipedia.org/wiki/History_of_aluminium
@@ -628,8 +628,8 @@ Aluminium was difficult to refine and thus uncommon in actual use. Soon after it
 The introduction of these methods for the mass production of aluminium led to extensive use of the light, corrosion-resistant metal in industry and everyday life. Aluminium began to be used in engineering and construction. In World Wars I and II, aluminium was a crucial strategic resource for aviation. World production of the metal grew from 6,800 metric tons in 1900 to 2,810,000 metric tons in 1954, when aluminium became the most produced non-ferrous metal, surpassing copper.
 In the second half of the 20th century, aluminium gained usage in transportation and packaging. Aluminium production became a source of concern due to its effect on the environment, and aluminium recycling gained ground. The metal became an exchange commodity in the 1970s. Production began to shift from developed countries to developing ones; by 2010, China had accumulated an especially large share in both production and consumption of aluminium. World production continued to rise, reaching 58,500,000 metric tons in 2015. Aluminium production exceeds those of all other non-ferrous metals combined.
 `,
-					PublishedParsed: &now,
-					UpdatedParsed:   &now,
+					Published: now,
+					Updated:   now,
 				},
 			},
 			want: []Entry{
@@ -654,12 +654,12 @@ In the second half of the 20th century, aluminium gained usage in transportation
 		// edge cases
 		{
 			tname: "publication and update dates not set, default to now",
-			feedItems: []*gofeed.Item{
+			feedItems: []gofeed.Item{
 				{
-					Link:            "http://test.local/dates",
-					Title:           "Date test",
-					PublishedParsed: nil,
-					UpdatedParsed:   nil,
+					Link:      "http://test.local/dates",
+					Title:     "Date test",
+					Published: time.Time{},
+					Updated:   time.Time{},
 				},
 			},
 			want: []Entry{
@@ -674,12 +674,12 @@ In the second half of the 20th century, aluminium gained usage in transportation
 		},
 		{
 			tname: "update date not set, default to published date",
-			feedItems: []*gofeed.Item{
+			feedItems: []gofeed.Item{
 				{
-					Link:            "http://test.local/dates",
-					Title:           "Date test",
-					PublishedParsed: &yesterday,
-					UpdatedParsed:   nil,
+					Link:      "http://test.local/dates",
+					Title:     "Date test",
+					Published: yesterday,
+					Updated:   time.Time{},
 				},
 			},
 			want: []Entry{
@@ -694,7 +694,7 @@ In the second half of the 20th century, aluminium gained usage in transportation
 		},
 		{
 			tname: "title not set, skip",
-			feedItems: []*gofeed.Item{
+			feedItems: []gofeed.Item{
 				{
 					Link:  "http://test.local/dates",
 					Title: "",
@@ -703,12 +703,12 @@ In the second half of the 20th century, aluminium gained usage in transportation
 		},
 		{
 			tname: "entry with a relative URL is resolved against the feed URL",
-			feedItems: []*gofeed.Item{
+			feedItems: []gofeed.Item{
 				{
-					Link:            "/2026/05/04/im-sunny",
-					Title:           "Hi, I'm Sunny",
-					PublishedParsed: &now,
-					UpdatedParsed:   &now,
+					Link:      "/2026/05/04/im-sunny",
+					Title:     "Hi, I'm Sunny",
+					Published: now,
+					Updated:   now,
 				},
 			},
 			want: []Entry{

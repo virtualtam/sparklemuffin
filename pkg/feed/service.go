@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 	"github.com/rs/zerolog/log"
 
 	"github.com/virtualtam/sparklemuffin/internal/http/httpsafe"
@@ -268,12 +268,12 @@ func (s *Service) UpdateSubscription(ctx context.Context, subscription Subscript
 	return s.r.FeedSubscriptionUpdate(ctx, subscriptionToUpdate)
 }
 
-func (s *Service) createEntries(ctx context.Context, feedUUID, feedURL string, items []*gofeed.Item) error {
+func (s *Service) createEntries(ctx context.Context, feedUUID, feedURL string, items []gofeed.Item) error {
 	var entries []Entry
 	now := time.Now().UTC()
 
-	for _, item := range items {
-		entry := NewEntryFromItem(feedUUID, feedURL, now, item)
+	for i := range items {
+		entry := NewEntryFromItem(feedUUID, feedURL, now, &items[i])
 		entry.ExtractTextRankTerms(s.textRanker, s.textRankMaxTerms)
 
 		if err := entry.ValidateForAddition(now); err != nil {

@@ -15,7 +15,7 @@ import (
 	"unicode"
 
 	"github.com/cespare/xxhash/v2"
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 
 	"github.com/virtualtam/sparklemuffin/internal/http/httpsafe"
 )
@@ -110,7 +110,7 @@ func (c *Client) Fetch(ctx context.Context, feedURL string, eTag string, lastMod
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return FeedStatus{}, gofeed.HTTPError{
+		return FeedStatus{}, &gofeed.HTTPError{
 			StatusCode: resp.StatusCode,
 			Status:     resp.Status,
 		}

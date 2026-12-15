@@ -4,13 +4,12 @@
 package feed
 
 import (
-	"encoding/xml"
 	"errors"
 	"testing"
 	"time"
 
 	"github.com/jaswdr/faker/v2"
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 	"github.com/segmentio/ksuid"
 
 	"github.com/virtualtam/sparklemuffin/internal/test/assert"
@@ -424,7 +423,6 @@ func TestNewEntryFromFetchedItem(t *testing.T) {
 		wantContent         string
 		wantPublishedAt     time.Time
 		wantUpdatedAt       time.Time
-		wantErr             error
 	}{
 		// Nominal cases
 		{
@@ -536,8 +534,8 @@ func TestNewEntryFromFetchedItem(t *testing.T) {
 			wantFeedTitle:   "RSS Feed",
 			wantURL:         "https://example.org/ist",
 			wantTitle:       "RSS Item",
-			wantPublishedAt: time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
-			wantUpdatedAt:   time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
+			wantPublishedAt: time.Date(2006, time.January, 2, 9, 34, 5, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2006, time.January, 2, 9, 34, 5, 0, time.UTC),
 		},
 		{
 			name: "RSS date in the MET zone",
@@ -548,8 +546,8 @@ func TestNewEntryFromFetchedItem(t *testing.T) {
 			wantFeedTitle:   "RSS Feed",
 			wantURL:         "https://example.org/met",
 			wantTitle:       "RSS Item",
-			wantPublishedAt: time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
-			wantUpdatedAt:   time.Date(2006, time.January, 2, 15, 4, 5, 0, time.UTC),
+			wantPublishedAt: time.Date(2006, time.January, 2, 14, 4, 5, 0, time.UTC),
+			wantUpdatedAt:   time.Date(2006, time.January, 2, 14, 4, 5, 0, time.UTC),
 		},
 		{
 			name: "RSS date without seconds",
@@ -564,15 +562,21 @@ func TestNewEntryFromFetchedItem(t *testing.T) {
 			wantUpdatedAt:   time.Date(2006, time.January, 2, 14, 4, 0, 0, time.UTC),
 		},
 
-		// Error cases
 		{
 			name: "RSS description with an illegal character reference",
 			content: `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>RSS Feed</title>
 <item><title>RSS Item</title><link>https://example.org/illegal</link><description>Hello&#x08;World</description></item>
 </channel></rss>`,
-			wantErr: &xml.SyntaxError{Msg: "illegal character code U+0008", Line: 3},
+			wantFeedTitle:   "RSS Feed",
+			wantURL:         "https://example.org/illegal",
+			wantTitle:       "RSS Item",
+			wantDescription: "HelloWorld",
+			wantPublishedAt: now,
+			wantUpdatedAt:   now,
 		},
+
+		// Error cases
 		{
 			name: "RSS item with an unparseable date",
 			content: `<?xml version="1.0" encoding="UTF-8"?>
@@ -590,17 +594,6 @@ func TestNewEntryFromFetchedItem(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			parsedFeed, err := gofeed.NewParser().ParseString(tc.content)
-
-			if tc.wantErr != nil {
-				if err == nil {
-					t.Fatalf("want error %q, got nil", tc.wantErr)
-				}
-				if err.Error() != tc.wantErr.Error() {
-					t.Errorf("want error %q, got %q", tc.wantErr, err)
-				}
-				return
-			}
-
 			if err != nil {
 				t.Fatalf("want no error, got %q", err)
 			}
@@ -617,7 +610,7 @@ func TestNewEntryFromFetchedItem(t *testing.T) {
 				t.Fatalf("want 1 item, got %d", len(parsedFeed.Items))
 			}
 
-			entry := NewEntryFromItem("feed-uuid", feedURL, now, parsedFeed.Items[0])
+			entry := NewEntryFromItem("feed-uuid", feedURL, now, &parsedFeed.Items[0])
 
 			if entry.URL != tc.wantURL {
 				t.Errorf("want URL %q, got %q", tc.wantURL, entry.URL)

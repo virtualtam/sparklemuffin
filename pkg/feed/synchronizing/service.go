@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 	"github.com/rs/zerolog/log"
 	"github.com/sourcegraph/conc/pool"
 
@@ -221,11 +221,11 @@ func (s *Service) synchronizeFeed(ctx context.Context, feed feed.Feed, jobID str
 	return nil
 }
 
-func (s *Service) createOrUpdateEntries(ctx context.Context, f feed.Feed, now time.Time, items []*gofeed.Item) (int64, error) {
+func (s *Service) createOrUpdateEntries(ctx context.Context, f feed.Feed, now time.Time, items []gofeed.Item) (int64, error) {
 	var entries []feed.Entry
 
-	for _, item := range items {
-		entry := feed.NewEntryFromItem(f.UUID, f.FeedURL, now, item)
+	for i := range items {
+		entry := feed.NewEntryFromItem(f.UUID, f.FeedURL, now, &items[i])
 		entry.ExtractTextRankTerms(s.textRanker, s.textRankMaxTerms)
 
 		if err := entry.ValidateForAddition(now); err != nil {

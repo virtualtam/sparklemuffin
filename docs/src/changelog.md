@@ -19,6 +19,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 #### Feed
 - Extend test coverage for entries and metadata parsed by `gofeed`
+- Bump `gofeed` to v2
 
 #### WWW
 - Bump the Markdown rendering and syntax highlighting libraries

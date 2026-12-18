@@ -63,7 +63,7 @@ func NewMigrateCommand() *cobra.Command {
 			migrater.Log = newMigrateLogger(logger, logLevelValue)
 
 			previousVersion, _, err := migrater.Version()
-			if err != nil {
+			if err != nil && !errors.Is(err, migrate.ErrNilVersion) {
 				logger.Error().Err(err).Msg("migrate: failed to retrieve database migration version")
 				return err
 			}

@@ -15,6 +15,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 #### Packaging and automation
 - Fix a segfault happening when interrupting live development servers
+- Do not prevent migrating an uninitialized database
 
 ### Changed
 #### Feed

@@ -201,6 +201,76 @@ func TestHandleUserAdd(t *testing.T) {
 	fake := faker.New()
 	ctxUser := user.User{UUID: fake.UUID().V4(), IsAdmin: true}
 
+	t.Run("new user is created", func(t *testing.T) {
+		userRepo := &user.FakeRepository{}
+		ac := adminController{
+			userService: user.NewService(userRepo),
+		}
+
+		form := url.Values{}
+		form.Set("email", "new@domain.tld")
+		form.Set("nick_name", "newuser")
+		form.Set("display_name", "New User")
+		form.Set("password", "new-password1234")
+
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/admin/users", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r = r.WithContext(httpcontext.WithUser(r.Context(), ctxUser))
+		w := httptest.NewRecorder()
+
+		ac.handleUserAdd()(w, r)
+
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("want status %d, got %d, body:\n%s", http.StatusSeeOther, w.Code, w.Body.String())
+		}
+		if got := w.Header().Get("Location"); got != "/admin/users" {
+			t.Errorf("want redirect to /admin/users, got %q", got)
+		}
+		if got := decodedFlashMessage(t, w); got != `user "new@domain.tld" has been successfully created` {
+			t.Errorf("want a success message, got %q", got)
+		}
+		if len(userRepo.Users) != 1 {
+			t.Fatalf("want 1 persisted user, got %d", len(userRepo.Users))
+		}
+		if userRepo.Users[0].UUID == "" {
+			t.Error("want the persisted user to have a UUID")
+		}
+		if userRepo.Users[0].IsAdmin {
+			t.Error("want the persisted user to not be an admin")
+		}
+	})
+
+	t.Run("new admin user is created", func(t *testing.T) {
+		userRepo := &user.FakeRepository{}
+		ac := adminController{
+			userService: user.NewService(userRepo),
+		}
+
+		form := url.Values{}
+		form.Set("email", "new-admin@domain.tld")
+		form.Set("nick_name", "newadmin")
+		form.Set("display_name", "New Admin")
+		form.Set("password", "new-password1234")
+		form.Set("is_admin", "true")
+
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/admin/users", strings.NewReader(form.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		r = r.WithContext(httpcontext.WithUser(r.Context(), ctxUser))
+		w := httptest.NewRecorder()
+
+		ac.handleUserAdd()(w, r)
+
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("want status %d, got %d, body:\n%s", http.StatusSeeOther, w.Code, w.Body.String())
+		}
+		if len(userRepo.Users) != 1 {
+			t.Fatalf("want 1 persisted user, got %d", len(userRepo.Users))
+		}
+		if !userRepo.Users[0].IsAdmin {
+			t.Error("want the persisted user to be an admin")
+		}
+	})
+
 	t.Run("duplicate email flashes a user-friendly message", func(t *testing.T) {
 		userRepo := &user.FakeRepository{
 			Users: []user.User{

@@ -108,12 +108,17 @@ func (ac *adminController) handleUserAdd() func(w http.ResponseWriter, r *http.R
 			return
 		}
 
-		newUser := user.User{
-			Email:       form.Email,
-			NickName:    form.NickName,
-			DisplayName: form.DisplayName,
-			Password:    form.Password,
-			IsAdmin:     form.IsAdmin,
+		newUserFn := user.NewUser
+		if form.IsAdmin {
+			newUserFn = user.NewAdminUser
+		}
+
+		newUser, err := newUserFn(form.Email, form.NickName, form.DisplayName, form.Password)
+		if err != nil {
+			log.Error().Err(err).Msg("failed to initialize user")
+			view.PutFlashError(w, userFacingError(err))
+			http.Redirect(w, r, r.Referer(), http.StatusSeeOther)
+			return
 		}
 
 		if err := ac.userService.Add(ctx, newUser); err != nil {

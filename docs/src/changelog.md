@@ -9,6 +9,7 @@ project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 #### WWW
+- Fix user creation from the admin page
 - Fix burger menu icon on mobile
 - When performing a HTMX call and the session has expired, redirect to the login page
 - When a session has expired and a user refreshes the page, redirect to the login page

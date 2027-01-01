@@ -35,7 +35,7 @@ require (
 	github.com/virtualtam/opml-go v1.2.0
 	github.com/virtualtam/venom v1.1.0
 	github.com/yuin/goldmark-highlighting/v3 v3.1.2
-	github.com/yuin/goldmark/v2 v2.2.0
+	github.com/yuin/goldmark/v2 v2.2.1
 	golang.org/x/crypto v0.62.0
 	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef
 	golang.org/x/net v0.65.0
